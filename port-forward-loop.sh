@@ -96,7 +96,7 @@ detect_gateway() {
 
     # Show routing table for debugging
     info "Current routes:"
-    ip route | while read line; do
+    ip route | while read -r line; do
         info "  ${line}"
     done
 
@@ -131,7 +131,8 @@ detect_gateway() {
     done
 
     # Remove duplicates
-    local unique_candidates=($(printf "%s\n" "${candidates[@]}" | sort -u))
+    local unique_candidates
+    mapfile -t unique_candidates < <(printf "%s\n" "${candidates[@]}" | sort -u)
 
     log "Testing ${#unique_candidates[@]} gateway candidates..."
 
@@ -169,7 +170,8 @@ get_port_forward() {
         return 1
     fi
 
-    log "Requesting port forward from PIA..."
+    # The caller reads the port from stdout, so messages go to stderr
+    log "Requesting port forward from PIA..." >&2
 
     local response
     response=$(curl -s -m 5 -G \
@@ -303,12 +305,9 @@ qb_set_port() {
     fi
 
     # Update preferences
-    local response
-    response=$(curl -s -b "${QB_COOKIE_FILE}" \
+    if curl -s -o /dev/null -b "${QB_COOKIE_FILE}" \
         --data-urlencode "json={\"listen_port\":${port}}" \
-        "${QBITTORRENT_HOST}/api/v2/app/setPreferences" 2>/dev/null)
-
-    if [[ $? -eq 0 ]]; then
+        "${QBITTORRENT_HOST}/api/v2/app/setPreferences" 2>/dev/null; then
         log "qBittorrent port updated successfully to ${port}"
         return 0
     else
@@ -320,7 +319,8 @@ qb_set_port() {
 # Function to save port information
 save_port_info() {
     local port=$1
-    local timestamp=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+    local timestamp
+    timestamp=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
     # Save simple port file
     mkdir -p "$(dirname "${PORT_FILE}")"
