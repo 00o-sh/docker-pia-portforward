@@ -1,4 +1,4 @@
-FROM alpine:3.21
+FROM alpine:3.25
 
 # OCI labels
 LABEL org.opencontainers.image.title="PIA Port Forwarding Manager"
@@ -8,6 +8,8 @@ LABEL org.opencontainers.image.source="https://github.com/00o-sh/docker-pia-port
 LABEL org.opencontainers.image.licenses="MIT"
 
 # Install required packages for port forwarding only
+# Not pinned: Alpine removes old package versions, which would break the build
+# hadolint ignore=DL3018
 RUN apk add --no-cache \
     bash \
     curl \
@@ -29,7 +31,7 @@ COPY --chown=pia:pia port-forward-loop.sh /usr/local/bin/port-forward-loop.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh /usr/local/bin/port-forward-loop.sh
 
 # Switch to non-root user
-USER pia
+USER 1000:1000
 
 WORKDIR /
 
